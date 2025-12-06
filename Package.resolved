@@ -1,0 +1,15 @@
+{
+  "originHash" : "471d65aab1ccf39390d6a0ccaafad6a6fffcce83547440e6f9d9e9bbaffc3ef1",
+  "pins" : [
+    {
+      "identity" : "gsslpinning",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/thiru-12138/GSSLPinning.git",
+      "state" : {
+        "revision" : "558054eb7588ca1e386f7fa9b5c0aa776f76ff3c",
+        "version" : "1.0.0"
+      }
+    }
+  ],
+  "version" : 3
+}
