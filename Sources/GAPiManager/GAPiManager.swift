@@ -77,7 +77,7 @@ struct Media {
         Task {
             await MainActor.run {
                 
-                if GAPiManager.shared.isSecurityEnnabled {
+                if GAPiManager.shared.isJBSecurityEnabled {
                     if (SecurityValidator.isSimulator ||
                         SecurityValidator.isDebuggerAttached ||
                         SecurityValidator.isJailBroken ||
@@ -111,7 +111,7 @@ struct Media {
 @MainActor open class GAPiManager {
     static public let shared = GAPiManager()
     private var cancellables = Set<AnyCancellable>()
-    public var isSecurityEnnabled = true
+    public var isJBSecurityEnabled = true
     private init() {}
     
     //DataTaskPusblisher with return data
