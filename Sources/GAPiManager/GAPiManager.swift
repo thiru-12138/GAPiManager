@@ -34,7 +34,7 @@ public enum APIError: LocalizedError {
     case invalidResponse(statusCode: Int)
     case decodingError
     case unknownError
-
+    
     public var errorDescription: String? {
         switch self {
         case .invalidResponse(let statusCode):
@@ -120,7 +120,7 @@ struct Media {
         endpoint: String,
         method: HTTPMethod = .get,
         soapMessage: String? = nil,
-        parameters: [String: Any]? = nil,
+        parameters: Any? = nil,
         headers: [String: String]? = nil,
         ssldomainkeys : [String: [String:[String]]]? = nil,
         timeIntervalRequest: Double = 30.0,
@@ -139,12 +139,12 @@ struct Media {
             // Define request
             var request = URLRequest(url: url)
             request.httpMethod = method.rawValue
-                        
+            
             // Add Headers
             var isdefault: Bool = false
             var urlencoded : Bool = false
             let boundary = "Boundary-\(UUID().uuidString)"
-
+            
             if headers != nil {
                 headers?.forEach { key, value in
                     if (image != nil || fileurl != nil) {
@@ -169,7 +169,6 @@ struct Media {
             if let soaptxt = soapMessage, soaptxt != "" {
                 request.httpBody = soaptxt.data(using: .utf8)!
             }
-
             
             // Add multipart/form-data
             if (image != nil || fileurl != nil) {
@@ -180,7 +179,7 @@ struct Media {
                     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
                 }
             }
-
+            
             // Add Image
             if let img = image, image != nil {
                 let convertedImage = img.resized(toWidth: 1024.0) ?? UIImage()
@@ -213,9 +212,10 @@ struct Media {
                 request.setValue(String(dataBody.count), forHTTPHeaderField: "Content-Length")
                 request.httpBody = dataBody
             }
-
+            
             // Add Parameters (Query for GET, Body for others)
-            if let parameters = parameters {
+            //Dictionary type
+            if let parameters: [String: Any] = parameters as? [String: Any] {
                 if method == .get {
                     var components = URLComponents(url: url, resolvingAgainstBaseURL: false)
                     components?.queryItems = parameters.map { URLQueryItem(name: $0.key, value: "\($0.value)") }
@@ -225,6 +225,25 @@ struct Media {
                         request.httpBody = parameters.percentEncoded()
                     } else {
                         request.httpBody = try? JSONSerialization.data(withJSONObject: parameters)
+                    }
+                }
+            } else {
+                //Array type
+                if let parameters: [[String: Any]] = parameters as? [[String: Any]] {
+                    if method == .get {
+                        var components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+                        for parameter in parameters {
+                            components?.queryItems = parameter.map { URLQueryItem(name: $0.key, value: "\($0.value)") }
+                        }
+                        request.url = components?.url
+                    } else {
+                        if urlencoded {
+                            for parameter in parameters {
+                                request.httpBody = parameter.percentEncoded()
+                            }
+                        } else {
+                            request.httpBody = try? JSONSerialization.data(withJSONObject: parameters)
+                        }
                     }
                 }
             }
@@ -242,7 +261,7 @@ struct Media {
                 configuration.connectionProxyDictionary = nil
                 configuration.timeoutIntervalForRequest = timeIntervalRequest
                 configuration.timeoutIntervalForResource = timeIntervalResource
-
+                
                 return URLSession(configuration: configuration, delegate: SSLPinningDelegate(), delegateQueue: OperationQueue())
             }()
             
@@ -256,7 +275,7 @@ struct Media {
                     guard let response = response as? HTTPURLResponse else {
                         throw APIError.unknownError
                     }
-
+                    
                     // ✅ Default accept status codes in [200-209]
                     if successStatusCodes.contains(response.statusCode) {
                         return (response.statusCode, data)
@@ -321,7 +340,7 @@ struct Media {
             return "application/octet-stream"
         }
     }
-
+    
     private func createDataBody(fileData: Data?, boundary: String, mimetype: String, fileName: String, fileURL: URL?) -> Data {
         var body = Data()
         
@@ -338,11 +357,10 @@ struct Media {
         }
         body.append(lineBreak.data(using: .utf8)!)
         body.append("--\(boundary)--\(lineBreak)".data(using: .utf8)!)
-
-
+        
+        
         return body
     }
-
 }
 
 extension Dictionary {
